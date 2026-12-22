@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление церковными мероприятиями</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background-color: #f4f1ea;
+            color: #2c2a29;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        header {
+            background-color: #3b4d61;
+            color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        header h1 { margin: 0; font-size: 24px; }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+        .card {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+        h2 { margin-top: 0; font-size: 18px; color: #3b4d61; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+        input, select, button {
+            width: 100%;
+            padding: 8px 10px;
+            margin-top: 6px;
+            margin-bottom: 12px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #3b4d61;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        button:hover { background-color: #2c3a4a; }
+        .btn-danger { background-color: #b84a4a; width: auto; padding: 5px 10px; margin: 0; }
+        .btn-small { width: auto; padding: 5px 10px; margin: 0; font-size: 12px; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th, td {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+        th { background-color: #f9f8f6; }
+        .badge {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            background: #e3e8ee;
+            color: #3b4d61;
+        }
+        .done { text-decoration: line-through; color: #888; }
+        .filters { display: flex; gap: 10px; margin-bottom: 15px; }
+        .filters a {
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            background: #e3e8ee;
+            color: #3b4d61;
+            font-size: 13px;
+        }
+        .filters a.active { background: #3b4d61; color: #fff; }
+        @media (max-width: 768px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>Приходской календарь и организация мероприятий</h1>
+    </header>
+
+    <div class="grid">
+        <div>
+            <div class="card">
+                <h2>Добавить мероприятие</h2>
+                <form action="/add_event" method="POST">
+                    <label>Название</label>
+                    <input type="text" name="title" placeholder="Например: Всенощное бдение" required>
+
+                    <label>Категория</label>
+                    <select name="event_type">
+                        <option value="Богослужение">Богослужение</option>
+                        <option value="Праздник">Праздник</option>
+                        <option value="Социальное служение">Социальное служение</option>
+                        <option value="Воскресная школа">Воскресная школа</option>
+                    </select>
+
+                    <label>Дата</label>
+                    <input type="date" name="event_date" required>
+
+                    <label>Время</label>
+                    <input type="time" name="event_time" required>
+
+                    <label>Место проведения</label>
+                    <input type="text" name="location" placeholder="Главный храм / Трапезная" required>
+
+                    <label>Ответственный</label>
+                    <input type="text" name="responsible" placeholder="ФИО или сан" required>
+
+                    <button type="submit">Создать мероприятие</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Назначить задачу послушнику/волонтеру</h2>
+                <form action="/add_task" method="POST">
+                    <label>Мероприятие</label>
+                    <select name="event_id" required>
+                        {% for event in events %}
+                        <option value="{{ event.id }}">{{ event.title }} ({{ event.event_date }})</option>
+                        {% endfor %}
+                    </select>
+
+                    <label>Задача</label>
+                    <input type="text" name="task_name" placeholder="Например: Подготовка просфор" required>
+
+                    <label>Исполнитель</label>
+                    <input type="text" name="assignee" placeholder="Имя исполнителя" required>
+
+                    <button type="submit">Добавить задачу</button>
+                </form>
+            </div>
+        </div>
+
+        <div>
+            <div class="card">
+                <h2>Расписание мероприятий</h2>
+                <div class="filters">
+                    <a href="/" class="{{ 'active' if not selected_type else '' }}">Все</a>
+                    <a href="/?type=Богослужение" class="{{ 'active' if selected_type == 'Богослужение' else '' }}">Богослужения</a>
+                    <a href="/?type=Праздник" class="{{ 'active' if selected_type == 'Праздник' else '' }}">Праздники</a>
+                    <a href="/?type=Социальное служение" class="{{ 'active' if selected_type == 'Социальное служение' else '' }}">Соц. служение</a>
+                    <a href="/?type=Воскресная школа" class="{{ 'active' if selected_type == 'Воскресная школа' else '' }}">Воскресная школа</a>
+                </div>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Дата и время</th>
+                            <th>Мероприятие</th>
+                            <th>Место / Ответственный</th>
+                            <th>Статус</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in events %}
+                        <tr>
+                            <td><strong>{{ event.event_date }}</strong><br>{{ event.event_time }}</td>
+                            <td>
+                                {{ event.title }}<br>
+                                <span class="badge">{{ event.event_type }}</span>
+                            </td>
+                            <td>{{ event.location }}<br><small>{{ event.responsible }}</small></td>
+                            <td>
+                                <form action="/update_status/{{ event.id }}" method="POST" style="margin:0;">
+                                    <select name="status" onchange="this.form.submit()" style="margin:0; padding:4px; font-size:12px;">
+                                        <option value="Запланировано" {{ 'selected' if event.status == 'Запланировано' else '' }}>Запланировано</option>
+                                        <option value="Подготовка" {{ 'selected' if event.status == 'Подготовка' else '' }}>Подготовка</option>
+                                        <option value="Проведено" {{ 'selected' if event.status == 'Проведено' else '' }}>Проведено</option>
+                                        <option value="Отменено" {{ 'selected' if event.status == 'Отменено' else '' }}>Отменено</option>
+                                    </select>
+                                </form>
+                            </td>
+                            <td>
+                                <form action="/delete_event/{{ event.id }}" method="POST" onsubmit="return confirm('Удалить мероприятие?');">
+                                    <button type="submit" class="btn-danger">✕</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2>Организационные задачи и послушания</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Задача</th>
+                            <th>Мероприятие</th>
+                            <th>Исполнитель</th>
+                            <th>Действие</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for task in tasks %}
+                        <tr>
+                            <td class="{{ 'done' if task.is_done else '' }}">{{ task.task_name }}</td>
+                            <td><small>{{ task.event_title }}</small></td>
+                            <td>{{ task.assignee }}</td>
+                            <td>
+                                <form action="/toggle_task/{{ task.id }}" method="POST" style="margin:0;">
+                                    <button type="submit" class="btn-small">
+                                        {{ 'Вернуть' if task.is_done else 'Выполнено' }}
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
